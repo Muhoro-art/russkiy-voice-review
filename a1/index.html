@@ -1,0 +1,710 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Russkiy voice review</title>
+<!--
+  The native-speaker review pack, built by `node scripts/tutor/tutor.mjs package`.
+  One page, two homes: inside the zip (opened from disk — everything inline) and as a link on
+  GitHub Pages (`tutor.mjs publish`; the lines come from parts.json beside it). Phone first: the
+  list scrolls, and the player bar at the bottom — play, ✓, ✗ — is under the thumb; ✓ moves
+  straight on to the next line. Marks live in the browser that made them; the teacher sends
+  them back with Copy notes — nothing she does leaves her device any other way.
+-->
+<style>
+/* VOICE work: a marking tool a language teacher uses for an hour, on a phone or a laptop
+   IDEA a language-lab console: the tape of lines above, the console with the big keys below
+   PICTURE the console itself — the line being judged, large, with its speaker and the keys
+   COLOUR warm paper ground, ink navy; Vera's blue, Anton's teal, green for right, red for wrong
+   TYPE system sans throughout (Cyrillic everywhere, no download), Russian set large and bold
+   LAYOUT one column; header and options scroll away, the console stays docked at the bottom */
+/* Colours: light by default, dark when the device or the viewer asks. Plain values, not
+   light-dark(): iPhones before iOS 17.5 do not know it, and the whole palette would drop out. */
+:root{color-scheme:light dark;
+  --bg:#f6f3ec;--card:#fffdf8;--ink:#1b2230;--muted:#5b6475;--line:#e3dccb;
+  --navy:#22304a;--on-navy:#ffffff;--primary:#2f507c;--tint:#e9f0fa;
+  --teal:#22685a;--teal-tint:#e2f1ed;--sand:#6b5a33;--sand-tint:#efe8d8;
+  --ok:#1d7a4b;--ok-tint:#e1f3e9;--bad:#b42318;--bad-tint:#fbe6e3;
+  --gold:#a8740a;--gold-tint:#fbf1d9}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#13161c;--card:#1b1f27;--ink:#ebe7df;--muted:#a5abb6;--line:#2d323c;
+  --navy:#d7deec;--on-navy:#13161c;--primary:#9bb9e4;--tint:#1f2b40;
+  --teal:#86d6c2;--teal-tint:#15342e;--sand:#dccb9f;--sand-tint:#2e291d;
+  --ok:#62c895;--ok-tint:#15301f;--bad:#ff8d84;--bad-tint:#3a1c19;
+  --gold:#e3c06e;--gold-tint:#30281a}}
+:root[data-theme=dark]{
+  --bg:#13161c;--card:#1b1f27;--ink:#ebe7df;--muted:#a5abb6;--line:#2d323c;
+  --navy:#d7deec;--on-navy:#13161c;--primary:#9bb9e4;--tint:#1f2b40;
+  --teal:#86d6c2;--teal-tint:#15342e;--sand:#dccb9f;--sand-tint:#2e291d;
+  --ok:#62c895;--ok-tint:#15301f;--bad:#ff8d84;--bad-tint:#3a1c19;
+  --gold:#e3c06e;--gold-tint:#30281a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+/* --bar is the docked console's real height (set by the script; a long line or an open note makes
+   it taller). The page's end, scrolled-to lines and the toast all stay above it. */
+html{scroll-padding-bottom:var(--bar,12rem)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip;padding-bottom:calc(var(--bar,calc(13.5rem + env(safe-area-inset-bottom,0px))) + .5rem)}
+.wrap{max-width:52rem;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+.ru{font-weight:700;color:var(--primary)}
+[hidden]{display:none!important}
+
+/* header */
+.head{padding-top:calc(1.2rem + env(safe-area-inset-top,0px));padding-bottom:.6rem} /* viewport-fit=cover: clear a notch */
+h1{font-size:clamp(1.6rem,6vw,2.3rem);line-height:1.08;letter-spacing:-.02em;margin:0 0 .3rem;color:var(--navy)}
+.sub{margin:0;color:var(--muted);font-size:.95rem}
+.who-legend{display:flex;flex-wrap:wrap;gap:.35rem .9rem;margin:.7rem 0 0;font-size:.9rem;color:var(--muted)}
+.who-legend span{display:inline-flex;align-items:center;gap:.35rem}
+.tools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.9rem 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:.4rem .85rem;font-size:.88rem;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--navy);color:var(--on-navy)}
+details.how{margin:.9rem 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px}
+details.how>summary{cursor:pointer;padding:.75rem 1rem;font-weight:650;list-style:none}
+details.how>summary::-webkit-details-marker{display:none}
+details.how>summary::after{content:" ▾";color:var(--muted)}
+details.how[open]>summary::after{content:" ▴"}
+.how-body{padding:0 1rem .9rem}
+.how-body h3{font-size:1rem;margin:.8rem 0 .3rem;color:var(--navy)}
+.how-body ol{margin:.2rem 0 .5rem 1.2rem;padding:0}
+.how-body li{margin:.25rem 0}
+.ask{margin:.8rem 0 0;background:var(--gold-tint);border-radius:10px;padding:.65rem .9rem}
+.ask ol{margin:.35rem 0 0 1.2rem;padding:0}
+.ask button{border:0;background:none;color:var(--primary);text-decoration:underline;cursor:pointer;padding:0}
+.keys{font-size:.82rem;color:var(--muted)}
+kbd{font:inherit;font-size:.78rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 .3rem;background:var(--card)}
+
+/* filter row: one line, scrolls sideways on a phone */
+.filters{display:flex;gap:.45rem;overflow-x:auto;padding:.75rem 0 .5rem;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:.4rem .85rem;font-size:.88rem;cursor:pointer;min-height:38px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--navy);color:var(--on-navy);border-color:var(--navy)}
+select.chip{appearance:auto;color:var(--ink)}
+
+/* the tape: lessons, slides, lines */
+.lesson{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 .8rem;overflow:hidden}
+.lesson>summary{list-style:none;cursor:pointer;padding:.85rem 1rem;display:flex;align-items:baseline;gap:.4rem .8rem;flex-wrap:wrap}
+.lesson>summary::-webkit-details-marker{display:none}
+.lesson>summary b{font-size:1.08rem;color:var(--navy)}
+.lesson>summary .t{color:var(--muted);font-size:.88rem;flex:1 1 12rem}
+.lesson>summary .n{font-size:.82rem;color:var(--muted);white-space:nowrap}
+.lesson-body{border-top:1px solid var(--line);padding:.2rem .5rem .8rem}
+.slide{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline;margin:.9rem .5rem .25rem;padding-bottom:.3rem;border-bottom:1px dashed var(--line)}
+.slide b{color:var(--navy)}
+.kind{font-size:.72rem;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:0 .5rem}
+.screen{flex-basis:100%;font-size:.86rem;color:var(--muted)}
+.screen span{color:var(--ink);font-weight:600}
+.stage{margin:.3rem .5rem .1rem 2.6rem;font-size:.86rem;font-style:italic;color:var(--muted)}
+.group{margin:.8rem .5rem .1rem;font-size:.78rem;letter-spacing:.04em;color:var(--muted)}
+.row{display:grid;grid-template-columns:1.7rem 1fr;gap:.15rem .55rem;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:.55rem .5rem;cursor:pointer;align-items:start}
+.row:hover{background:color-mix(in srgb,var(--navy) 5%,transparent)}
+.row.is-current{border-color:var(--gold);background:var(--gold-tint)}
+.row .st{width:1.45rem;height:1.45rem;border-radius:99px;border:2px solid var(--line);display:grid;place-items:center;font-size:.8rem;font-weight:800;margin-top:.05rem}
+.row.s-ok .st{background:var(--ok);border-color:var(--ok);color:var(--on-navy)}
+.row.s-bad .st{background:var(--bad);border-color:var(--bad);color:var(--on-navy)}
+.row.has-note:not(.s-bad) .st{border-color:var(--gold)}
+.row .tx{font-size:.98rem;overflow-wrap:anywhere}
+.row .tx.ru-line{font-size:1.2rem;font-weight:650;color:var(--navy)}
+.row .gl{color:var(--muted);font-size:.85rem}
+.row .fl{display:block;color:var(--gold);font-size:.8rem;font-weight:700;margin-top:.15rem}
+.row .nt{display:block;color:var(--bad);font-size:.85rem;margin-top:.15rem}
+.who{display:inline-block;font-size:.7rem;font-weight:800;letter-spacing:.02em;border-radius:99px;padding:.05rem .5rem;margin-right:.35rem;vertical-align:.12em;white-space:nowrap}
+.who-vera{background:var(--tint);color:var(--primary)}
+.who-anton{background:var(--teal-tint);color:var(--teal)}
+.who-cast{background:var(--sand-tint);color:var(--sand)}
+.loading{padding:2rem 0;color:var(--muted)}
+
+/* sending the notes back */
+.send{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem;margin:1rem 0 2rem}
+.send h2{margin:0 0 .3rem;font-size:1.15rem;color:var(--navy)}
+.send p{margin:.3rem 0;color:var(--muted);font-size:.92rem}
+.send textarea{width:100%;min-height:7rem;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.6rem}
+.btns{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
+.btn{border:0;border-radius:12px;padding:.65rem 1.1rem;font-weight:700;cursor:pointer;min-height:44px;background:var(--navy);color:var(--on-navy)}
+.btn.quiet{background:var(--card);color:var(--navy);border:1px solid var(--line)}
+
+/* the console, docked under the thumb */
+.console{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.1);padding-bottom:env(safe-area-inset-bottom,0px)}
+.console-in{max-width:52rem;margin:0 auto;padding:.55rem max(4vw,16px,env(safe-area-inset-right,0px)) .6rem max(4vw,16px,env(safe-area-inset-left,0px))}
+.c-top{display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--muted)}
+.c-top .where{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-top .prog{white-space:nowrap;font-variant-numeric:tabular-nums}
+.c-top .load{white-space:nowrap;color:var(--gold);font-weight:700}
+.meter{height:4px;border-radius:9px;background:var(--line);margin:.35rem 0 .45rem;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.c-line{min-height:2.6em;max-height:4.6em;overflow:hidden;font-size:1rem;line-height:1.3;margin-bottom:.5rem;overflow-wrap:anywhere}
+.c-line.ru-line{font-size:1.35rem;font-weight:700;color:var(--navy)}
+.c-keys{display:flex;gap:.4rem;align-items:stretch}
+.key{border:1px solid var(--line);background:var(--card);border-radius:14px;min-height:52px;min-width:46px;cursor:pointer;font-size:1.05rem;font-weight:800;display:grid;place-items:center;padding:0 .4rem}
+.key.play{min-width:58px;background:var(--navy);color:var(--on-navy);border-color:var(--navy);font-size:1.2rem}
+.key.ok{flex:1;background:var(--ok);border-color:var(--ok);color:var(--on-navy)}
+.key.bad{flex:1;background:var(--bad);border-color:var(--bad);color:var(--on-navy)}
+.key small{display:block;font-size:.68rem;font-weight:600;opacity:.92}
+.key:disabled{opacity:.4;cursor:default}
+.c-note{margin-top:.5rem}
+.c-note textarea{width:100%;min-height:4.2rem;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.5rem .6rem}
+.c-note .btns{margin:.4rem 0 0}
+.c-foot{display:flex;gap:.6rem;align-items:center;margin-top:.45rem;font-size:.78rem;color:var(--muted)}
+.c-foot .saved{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.send-key{border:0;border-radius:999px;background:var(--primary);color:var(--on-navy);font:inherit;font-size:.8rem;font-weight:700;padding:.3rem .85rem;min-height:34px;cursor:pointer;white-space:nowrap}
+.linkish{border:0;background:none;color:var(--primary);text-decoration:underline;cursor:pointer;padding:.2rem 0;font-size:.82rem}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar,calc(14.25rem + env(safe-area-inset-bottom,0px))) + .75rem);background:var(--navy);color:var(--on-navy);padding:.55rem .95rem;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media (min-width:720px){.c-line{font-size:1.05rem}.c-line.ru-line{font-size:1.5rem}}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+
+</head><body><div class="wrap">
+  <header class="head">
+    <h1 id="title">Voice review</h1>
+    <p class="sub" id="subtitle"></p>
+    <div class="who-legend" id="legend"></div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Language of the instructions">
+        <button type="button" data-l="en" aria-pressed="true">English</button><button type="button" data-l="ru" aria-pressed="false">По-русски</button>
+      </div>
+    </div>
+    <details class="how" id="how"><summary id="how-title">How this works</summary><div class="how-body" id="about"></div></details>
+  </header>
+
+  <div class="filters" id="filters" role="group" aria-label="Show"></div>
+  <main id="lessons"><p class="loading" id="loading">Loading the lines…</p></main>
+
+  <section class="send" id="send">
+    <h2 id="send-title">Send your notes back</h2>
+    <p id="send-text">Press <b>Send notes</b> to copy them, then paste them into an email or a message to us. You can do this as often as you like.</p>
+    <div class="btns">
+      <button class="btn" id="send-notes" type="button">Send notes</button>
+      <button class="btn quiet" id="save" type="button">Save as a file</button>
+    </div>
+    <textarea id="notes-out" readonly hidden aria-label="Your notes"></textarea>
+    <details class="how" style="margin-top:.8rem"><summary>Continue from notes you copied earlier</summary>
+      <div class="how-body">
+        <p>Paste the notes you copied before; your ✓ and ✗ marks come back.</p>
+        <textarea id="notes-in" aria-label="Paste your earlier notes"></textarea>
+        <div class="btns"><button class="btn quiet" id="restore" type="button">Bring my marks back</button></div>
+      </div>
+    </details>
+  </section>
+</div>
+
+<div class="console" id="console" role="region" aria-label="Player">
+  <div class="console-in">
+    <div class="c-top"><span class="where" id="c-where">—</span><span class="load" id="c-load" hidden>Loading the lesson's audio…</span><span class="prog" id="c-prog"></span></div>
+    <div class="meter"><i id="meter"></i></div>
+    <div class="c-line" id="c-line" aria-live="polite"></div>
+    <div class="c-keys">
+      <button class="key" id="k-prev" type="button" aria-label="Previous line">‹</button>
+      <button class="key play" id="k-play" type="button" aria-label="Play">▶</button>
+      <button class="key ok" id="k-ok" type="button">✓<small>Correct · Верно</small></button>
+      <button class="key bad" id="k-bad" type="button">✗<small>Problem · Ошибка</small></button>
+      <button class="key" id="k-next" type="button" aria-label="Next line">›</button>
+    </div>
+    <div class="c-note" id="c-note" hidden>
+      <textarea id="c-text" placeholder="What is wrong, or what would be better? · Что не так, как лучше?"></textarea>
+      <div class="btns"><button class="btn" id="c-save" type="button">Save note and go on</button><button class="btn quiet" id="c-close" type="button">Close</button></div>
+    </div>
+    <div class="c-foot"><span class="saved" id="c-saved"></span><button class="linkish" id="k-note" type="button">✎ Note</button><button class="linkish" id="k-slow" type="button" aria-pressed="false">Slower</button><button class="send-key" id="k-send" type="button">Send notes</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="pack-meta" type="application/json">{"id":"A1-2026-12-02","title":"Russkiy — voice review: Vera & Anton, A1 (15 lessons)","heading":"Vera & Anton — voice review, A1","subtitle":"1048 lines to check · 15 lessons · AI voices (ElevenLabs) · 2026-12-02","about":{"en":{"howTitle":"How this works, and what to listen for","html":"\u003ch3>What this is\u003c/h3>\n\u003cp>Russkiy teaches Russian to English speakers. In each lesson a tutor, \u003cb>Vera Andreevna\u003c/b>, explains the slides out loud in English and says the Russian words and phrases. Her colleague \u003cb>Anton\u003c/b> says whatever a man would say, because Russian grammar changes with who is speaking (\u003cspan class=\"ru\" lang=\"ru\">я рад\u003c/span> / \u003cspan class=\"ru\" lang=\"ru\">я рада\u003c/span>). Both voices are AI-generated (ElevenLabs). Here is every line they say in the first 15 lessons of level A1: alphabet, phonetics, greetings.\u003c/p>\n\u003ch3>Please listen for\u003c/h3>\n\u003col>\n\u003cli>\u003cb>Russian pronunciation and stress\u003c/b> in every Russian line — including the Russian words inside Vera's English sentences.\u003c/li>\n\u003cli>\u003cb>Anything Vera says about Russian\u003c/b> that is wrong, misleading or oversimplified.\u003c/li>\n\u003cli>\u003cb>Gender agreement\u003c/b>: a man's sentence in Anton's voice, a woman's in Vera's (or a dialogue character's).\u003c/li>\n\u003cli>Dialogue lines that sound \u003cb>unnatural\u003c/b>.\u003c/li>\n\u003c/ol>\n\u003cp>Please don't judge Vera's English accent — a light Russian accent is intended.\u003c/p>\n\u003ch3>How\u003c/h3>\n\u003col>\n\u003cli>Tap a line (or ▶) to hear it. Right? Tap \u003cb>✓\u003c/b> — the next line plays by itself. Something wrong? Tap \u003cb>✗\u003c/b> and write what, for example \u003cspan lang=\"ru\">«ударение на втором слоге»\u003c/span>.\u003c/li>\n\u003cli>Your marks are kept as you go — the bar at the bottom says where.\u003c/li>\n\u003cli>To send them, tap \u003cb>Send notes\u003c/b> at the bottom of the screen. On a phone, choose WhatsApp, Mail or Messages and send the file to us; on a computer the notes are copied — paste them into an email. Send part-way if you like, and again at the end.\u003c/li>\n\u003c/ol>\n\u003cp>\u003cb>Lines with Russian\u003c/b>, at the top of the list, shows only the lines that contain Russian — the most important ones.\u003c/p>","askTitle":"Three things we would especially like your opinion on","goto":"listen","keys":"On a computer: \u003ckbd>Space\u003c/kbd> play · \u003ckbd>1\u003c/kbd> ✓ · \u003ckbd>2\u003c/kbd> ✗ · \u003ckbd>N\u003c/kbd> note · \u003ckbd>↓\u003c/kbd> / \u003ckbd>↑\u003c/kbd> next / previous line"},"ru":{"howTitle":"Как работать и на что обратить внимание","html":"\u003ch3>Что это\u003c/h3>\n\u003cp>Russkiy — приложение, которое учит русскому языку англоговорящих учащихся. В каждом уроке преподаватель, \u003cb>Вера Андреевна\u003c/b>, объясняет слайды вслух по-английски и произносит русские слова и фразы. Её коллега \u003cb>Антон\u003c/b> произносит всё, что сказал бы мужчина: в русском языке грамматика зависит от того, кто говорит (\u003cspan class=\"ru\">я рад\u003c/span> / \u003cspan class=\"ru\">я рада\u003c/span>). Оба голоса созданы с помощью искусственного интеллекта (ElevenLabs). Здесь собраны все их реплики из первых 15 уроков уровня A1.\u003c/p>\n\u003ch3>Пожалуйста, обратите внимание на\u003c/h3>\n\u003col>\n\u003cli>\u003cb>Произношение и ударение\u003c/b> во всех русских репликах — в том числе в русских словах внутри английских фраз Веры.\u003c/li>\n\u003cli>\u003cb>Всё, что Вера говорит о русском языке\u003c/b>: нет ли ошибок, неточностей или слишком сильных упрощений.\u003c/li>\n\u003cli>\u003cb>Согласование по роду\u003c/b>: фразы от лица мужчины произносит Антон, от лица женщины — Вера (или персонажи диалогов).\u003c/li>\n\u003cli>Реплики в диалогах, которые звучат \u003cb>неестественно\u003c/b>.\u003c/li>\n\u003c/ol>\n\u003cp>Английское произношение Веры оценивать не нужно: лёгкий русский акцент задуман специально.\u003c/p>\n\u003ch3>Как работать\u003c/h3>\n\u003col>\n\u003cli>Нажмите на реплику (или ▶), чтобы послушать. Всё верно — нажмите \u003cb>✓\u003c/b>, и сразу зазвучит следующая. Есть ошибка — нажмите \u003cb>✗\u003c/b> и напишите, что не так, например: «ударение на втором слоге».\u003c/li>\n\u003cli>Отметки сохраняются по ходу работы — внизу экрана написано, где именно.\u003c/li>\n\u003cli>Чтобы отправить их, нажмите \u003cb>Send notes\u003c/b> внизу экрана. На телефоне выберите WhatsApp, почту или «Сообщения» и отправьте нам файл; на компьютере заметки скопируются — вставьте их в письмо. Можно отправлять частями, а в конце — ещё раз.\u003c/li>\n\u003c/ol>\n\u003cp>Фильтр \u003cb>Lines with Russian\u003c/b> над списком показывает только реплики с русским текстом — самые важные.\u003c/p>","askTitle":"Три вопроса, по которым нам особенно важно ваше мнение","goto":"послушать","keys":"На компьютере: \u003ckbd>Пробел\u003c/kbd> — слушать · \u003ckbd>1\u003c/kbd> — ✓ · \u003ckbd>2\u003c/kbd> — ✗ · \u003ckbd>N\u003c/kbd> — комментарий · \u003ckbd>↓\u003c/kbd> / \u003ckbd>↑\u003c/kbd> — следующая / предыдущая реплика"}},"speakers":[{"label":"Vera","cls":"vera","en":"the tutor: English and Russian","ru":"преподаватель: английский и русский"},{"label":"Anton","cls":"anton","en":"her colleague: what a man would say","ru":"коллега: фразы от лица мужчины"},{"label":"Dialogue voices","cls":"cast","en":"the characters in the scenes","ru":"персонажи диалогов"}],"speakerOf":{"vera":{"label":"Vera","cls":"vera","title":"Viktoriya Voloshina - Curious Educator (ElevenLabs voice library) — THE TUTOR, chosen in the 2026-11-28 audition"},"anton":{"label":"Anton","cls":"anton","title":"Denis - Pleasant, Engaging and Friendly, Moscow accent (ElevenLabs voice library) — THE CO-TUTOR «Антон», chosen in the 2026-12-02 audition (scripts/tutor/audition-cotutor.json)"},"olga":{"label":"Olga (voice)","cls":"cast","title":"Olga Nady - friendly young female (dialogue cast)"},"marusya":{"label":"Marusya (voice)","cls":"cast","title":"Marusya G - gentle female (dialogue cast; second woman in a scene)"},"maksim":{"label":"Maksim (voice)","cls":"cast","title":"Alex - natural, confident male (dialogue cast)"},"artem":{"label":"Artem (voice)","cls":"cast","title":"Artem - friendly young male (dialogue cast; second man in a scene)"}},"questions":[{"item":"e_vera_a3fc589ae1c9800a","en":"Spelled-out words such as «т-а-к-с-и» are read letter by letter. Is that what a beginner should hear there — letter names — or should it be the sounds?","ru":"Слова, разбитые по буквам, например «т-а-к-с-и», читаются по буквам. Правильно ли это для начинающего — названия букв — или лучше звуки?"},{"item":"e_vera_01bb09a026437996","en":"Some slides say «Как дела?» rises like an English question. Is that how you would teach its intonation (we suspect ИК-2, falling)?","ru":"На некоторых слайдах сказано, что в «Как дела?» голос повышается, как в английском вопросе. Так ли вы объясняете эту интонацию (мы думаем, что это ИК-2, с понижением)?"},{"item":"e_anton_c78b0cfb5a5f595f","en":"Anton says the men's lines («Я американец», «Я русский»). Do they sound natural, and is the gender grammar right everywhere you hear it?","ru":"Антон произносит фразы от лица мужчины («Я американец», «Я русский»). Естественно ли они звучат и везде ли правильно согласование по роду?"}],"lessons":[{"id":"a1-alphabet:0","label":"Alphabet 1","title":"Familiar Letters: Shapes You Already Know"},{"id":"a1-alphabet:1","label":"Alphabet 2","title":"False Friends: Letters That Trick English Readers"},{"id":"a1-alphabet:2","label":"Alphabet 3","title":"New Letters: Brand-New Shapes and Sounds"},{"id":"a1-alphabet:3","label":"Alphabet 4","title":"Hard Letters: Hushers, Soft/Hard Signs, and Tricky Vowels"},{"id":"a1-phonetics:0","label":"Phonetics 1","title":"Reading Syllables & Easy Cognate Words"},{"id":"a1-phonetics:1","label":"Phonetics 2","title":"Word Stress: The Strong Syllable"},{"id":"a1-phonetics:2","label":"Phonetics 3","title":"Vowel Reduction: Unstressed О and Е"},{"id":"a1-phonetics:3","label":"Phonetics 4","title":"Voiced & Voiceless Consonants: Final Devoicing"},{"id":"a1-greetings:0","label":"Greetings 1","title":"Saying Hello and Goodbye"},{"id":"a1-greetings:1","label":"Greetings 2","title":"Ты vs Вы — Choosing the Right 'You'"},{"id":"a1-greetings:2","label":"Greetings 3","title":"Introducing Yourself & Asking Names"},{"id":"a1-greetings:3","label":"Greetings 4","title":"Courtesy: Please, Thank You & Sorry"},{"id":"a1-greetings:4","label":"Greetings 5","title":"Asking & Saying Where You're From"},{"id":"a1-greetings:5","label":"Greetings 6","title":"Russian Greetings Word Puzzles"},{"id":"a1-greetings:6","label":"Greetings 7","title":"Listen: Greetings & Courtesy"},{"id":"praise","label":"Praise words","title":"What Vera says when the learner gets an answer right"}],"audioBytes":{"audio/01-a1-alphabet-0.mp4":3956333,"audio/02-a1-alphabet-1.mp4":3255679,"audio/03-a1-alphabet-2.mp4":3386737,"audio/04-a1-alphabet-3.mp4":3947027,"audio/05-a1-phonetics-0.mp4":2940437,"audio/06-a1-phonetics-1.mp4":2238714,"audio/07-a1-phonetics-2.mp4":3191766,"audio/08-a1-phonetics-3.mp4":2729327,"audio/09-a1-greetings-0.mp4":2804561,"audio/10-a1-greetings-1.mp4":2743442,"audio/11-a1-greetings-2.mp4":2955173,"audio/12-a1-greetings-3.mp4":2793638,"audio/13-a1-greetings-4.mp4":2639489,"audio/14-a1-greetings-5.mp4":2425334,"audio/15-a1-greetings-6.mp4":2298838,"audio/16-praise.mp4":154187}}</script>
+<script id="pack-parts" type="application/json"></script>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  // Russian inside an English line, set apart so the eye lands where the ear must check.
+  const mark = (s) => esc(s).replace(/[Ѐ-ӿ][Ѐ-ӿ́\-]*(?:[ ,]+[Ѐ-ӿ][Ѐ-ӿ́\-]*)*/g, (m) => `<span class="ru" lang="ru">${m}</span>`);
+  const META = JSON.parse($("pack-meta").textContent);
+  // The docked console's height, kept current: the page leaves that much room under its end.
+  const bar = $("console");
+  const fitBar = () => document.documentElement.style.setProperty("--bar", bar.offsetHeight + "px");
+  if (window.ResizeObserver) new ResizeObserver(fitBar).observe(bar);
+  fitBar();
+
+  // ---- the lines: inline in the zip, beside the page when hosted ---------------------------
+  let PARTS;
+  const inline = $("pack-parts").textContent.trim();
+  if (inline && !inline.startsWith("/*")) PARTS = JSON.parse(inline);
+  else {
+    try {
+      const res = await fetch("parts.json");
+      const reader = res.body.getReader();
+      const chunks = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.length;
+        $("loading").textContent = `Loading the lines… ${Math.round(got / 1024)} KB`;
+      }
+      PARTS = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+    } catch (e) {
+      $("loading").textContent = "The lines could not be loaded. Reload the page to try again.";
+      return;
+    }
+  }
+  const ITEMS = PARTS.filter((p) => p.id);
+  const byId = new Map(ITEMS.map((p) => [p.id, p]));
+  const ORDER = ITEMS.map((p) => p.id);
+
+  // ---- state: marks, notes, where you were — kept in this browser ---------------------------
+  const KEY = "vera-review:" + META.id;
+  let state = { items: {}, last: null, updatedAt: 0 };
+  try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+  delete state.reviewer; // one teacher reviews: an earlier version asked for a name
+  let localOk = false;
+  try { localStorage.setItem(KEY + ":probe", "1"); localStorage.removeItem(KEY + ":probe"); localOk = true; } catch (e) {}
+
+  function savedLabel() {
+    $("c-saved").textContent = localOk ? "Saved on this device" : "Not saved yet — use Copy notes before you close";
+  }
+  function persistLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  function persist() { state.updatedAt = Date.now(); persistLocal(); } // a mark, not just a move
+  // Notes pasted back in (another device, or after clearing the browser) merge per line: the
+  // newer mark wins.
+  function merge(other) {
+    if (!other || typeof other !== "object") return 0;
+    let n = 0;
+    for (const [id, v] of Object.entries(other.items || {})) {
+      if (!byId.has(id) || !v || typeof v !== "object") continue;
+      const mine = state.items[id];
+      if (!mine || (v.t || 0) > (mine.t || 0)) { state.items[id] = { s: v.s === "ok" || v.s === "bad" ? v.s : undefined, n: typeof v.n === "string" ? v.n : undefined, t: v.t || Date.now() }; n++; }
+    }
+    if (!state.last && typeof other.last === "string" && byId.has(other.last)) state.last = other.last;
+    return n;
+  }
+
+  // ---- the welcome, in English or Russian ----------------------------------------------------
+  // A phone set to Russian opens it in Russian; a choice made here is remembered.
+  const deviceLang = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+  let lang = state.lang === "en" || state.lang === "ru" ? state.lang : /^ru\b/i.test(deviceLang) ? "ru" : "en";
+  function renderAbout() {
+    const a = META.about[lang];
+    $("about").innerHTML = a.html +
+      (META.questions.length ? `<div class="ask"><b>${esc(a.askTitle)}</b><ol>${META.questions.map((q) => `<li>${esc(lang === "ru" ? q.ru : q.en)}${q.item ? ` <button type="button" data-go="${esc(q.item)}">${esc(a.goto)}</button>` : ""}</li>`).join("")}</ol></div>` : "") +
+      `<p class="keys">${a.keys}</p>`;
+    $("how-title").textContent = a.howTitle;
+    $("about").querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { select(b.dataset.go, true); play(); }));
+    document.querySelectorAll(".seg [data-l]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.l === lang)));
+    $("legend").innerHTML = META.speakers.map((s) => `<span><span class="who who-${esc(s.cls)}">${esc(s.label)}</span>${esc(lang === "ru" ? s.ru : s.en)}</span>`).join("");
+  }
+  document.querySelectorAll(".seg [data-l]").forEach((b) => (b.onclick = () => { lang = state.lang = b.dataset.l; persistLocal(); renderAbout(); }));
+
+  // ---- the tape -------------------------------------------------------------------------------
+  const speaker = (it) => META.speakerOf[it.v] || { label: it.v, cls: "cast" };
+  function chip(it) {
+    const s = speaker(it);
+    return `<span class="who who-${esc(s.cls)}">${esc(it.character ? `${it.character} · ${s.label}` : s.label)}</span>`;
+  }
+  function rowHtml(it) {
+    const ru = it.t !== "say";
+    return `<button type="button" class="row" id="i-${it.id}" data-id="${it.id}"><span class="st" aria-hidden="true"></span><span>${chip(it)}<span class="tx${ru ? " ru-line" : ""}" ${ru ? 'lang="ru"' : ""}>${ru ? esc(it.text) : mark(it.text)}</span>${it.gloss ? ` <span class="gl">— ${esc(it.gloss)}</span>` : ""}${it.flag ? `<span class="fl">● ${esc(it.flag)}</span>` : ""}<span class="nt"></span></span></button>`;
+  }
+  function render() {
+    const html = [];
+    META.lessons.forEach((L, li) => {
+      const parts = PARTS.filter((p) => p.L === li);
+      const body = parts.map((p) => {
+        if (p.t === "slide") return `<div class="slide"><b>${esc(p.label)}</b><span class="kind">${esc(p.kind)}</span>${p.heading ? `<span>${esc(p.heading)}</span>` : ""}${p.screen?.length ? `<div class="screen">On screen: ${p.screen.map((s) => `<span lang="ru">${esc(s)}</span>`).join(" · ")}</div>` : ""}</div>`;
+        if (p.t === "stage") return `<div class="stage">${esc(p.text)}</div>`;
+        if (p.t === "group") return `<div class="group">${esc(p.text)}</div>`;
+        return p.id ? rowHtml(p) : "";
+      }).join("");
+      html.push(`<details class="lesson" id="L-${li}"><summary><b>${esc(L.label)}</b><span class="t">${esc(L.title)}</span><span class="n" data-done="${li}"></span></summary><div class="lesson-body">${body}</div></details>`);
+    });
+    $("lessons").innerHTML = html.join("");
+  }
+
+  // ---- marks ------------------------------------------------------------------------------------
+  function paint(id) {
+    const el = $("i-" + id);
+    if (!el) return;
+    const st = state.items[id] || {};
+    el.classList.toggle("s-ok", st.s === "ok");
+    el.classList.toggle("s-bad", st.s === "bad");
+    el.classList.toggle("has-note", !!st.n);
+    el.querySelector(".st").textContent = st.s === "ok" ? "✓" : st.s === "bad" ? "✗" : st.n ? "✎" : "";
+    el.querySelector(".nt").textContent = st.n ? `✎ ${st.n}` : "";
+  }
+  function setMark(id, s, note) {
+    const st = { ...(state.items[id] || {}) };
+    if (s !== undefined) st.s = s;
+    if (note !== undefined) st.n = note.trim() ? note.trim() : undefined;
+    st.t = Date.now();
+    if (!st.s && !st.n) delete state.items[id];
+    else state.items[id] = st;
+    persist();
+    paint(id);
+    tally();
+  }
+  function tally() {
+    let done = 0, bad = 0;
+    for (const id of ORDER) { const s = state.items[id]?.s; if (s) done++; if (s === "bad") bad++; }
+    $("meter").style.width = ((done / Math.max(1, ORDER.length)) * 100).toFixed(1) + "%";
+    $("c-prog").textContent = `${done} / ${ORDER.length}${bad ? ` · ${bad} ✗` : ""}`;
+    META.lessons.forEach((L, li) => {
+      const ids = ITEMS.filter((p) => p.L === li).map((p) => p.id);
+      const d = ids.filter((id) => state.items[id]?.s).length;
+      const el = document.querySelector(`[data-done="${li}"]`);
+      if (el) el.textContent = `${d} / ${ids.length}${d === ids.length && ids.length ? " ✓" : ""}`;
+    });
+  }
+
+  // ---- what is shown ------------------------------------------------------------------------------
+  const FILTERS = [["all", "All lines"], ["ru", "Lines with Russian"], ["todo", "Not checked yet"], ["bad", "Problems & notes"]];
+  let filter = "all";
+  const visible = (id) => {
+    const it = byId.get(id), st = state.items[id] || {};
+    return filter === "all" || (filter === "ru" && it.hasRu) || (filter === "todo" && !st.s) || (filter === "bad" && (st.s === "bad" || !!st.n));
+  };
+  function applyFilter() {
+    for (const id of ORDER) $("i-" + id)?.toggleAttribute("hidden", !visible(id) && id !== current);
+  }
+  function renderFilters() {
+    $("filters").innerHTML =
+      FILTERS.map(([k, label]) => `<button type="button" class="chip" data-f="${k}" aria-pressed="${filter === k}">${label}</button>`).join("") +
+      `<select class="chip" id="jump" aria-label="Go to a lesson"><option value="">Go to a lesson…</option>${META.lessons.map((L, li) => `<option value="${li}">${esc(L.label)}</option>`).join("")}</select>`;
+    $("filters").querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { filter = b.dataset.f; renderFilters(); applyFilter(); }));
+    $("jump").onchange = () => {
+      const li = Number($("jump").value);
+      if (Number.isFinite(li)) { const first = ITEMS.find((p) => p.L === li && visible(p.id)) || ITEMS.find((p) => p.L === li); if (first) select(first.id, true); }
+      $("jump").value = "";
+    };
+  }
+
+  // ---- the console -------------------------------------------------------------------------------
+  // One player for the page. Each lesson is ONE audio file; a line is its slice (at → to): jump
+  // in, play, stop at `to` (the silence between slices absorbs a stop a frame late). Phones need
+  // three things a laptop forgives:
+  //  · The lesson's file comes down whole (fetch → Blob) and plays from memory, so jumping around
+  //    in it asks nothing of the server. An iPhone will not play audio from a server that cannot
+  //    hand out a file in byte ranges, and whether a host does is not this page's to count on.
+  //  · Sound may only start inside a tap. A tap that must wait for a download plays a silent
+  //    blip first — that unlocks the player, so the line can start by itself when its file lands.
+  //  · An iPhone loads nothing until playback is asked for. A file new to the player therefore
+  //    starts muted, jumps to the line once its header is in, and only then is heard.
+  const audio = document.createElement("audio");
+  audio.preload = "auto";
+  audio.setAttribute("playsinline", "");
+  document.body.appendChild(audio);
+  const BYTES = META.audioBytes || {};
+  const files = new Map(); // lesson file → { url, got, total, promise }, most recently used last
+  let srcUrl = null;       // what the player holds
+  let blipUrl = null;      // 0.1 s of silence, made when first needed
+  let unlocked = false;
+  let want = null;         // the line asked for, while its lesson's file is still downloading
+  let seekTo = null;       // where a muted start is heading
+  let stopAt = null;
+  let playingId = null;
+  let current = null;
+  let slow = false;
+  let raf = 0;
+
+  function blip() {
+    if (blipUrl) return blipUrl;
+    const n = 2205, b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer);
+    const put = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
+    put(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); put(8, "WAVEfmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 22050, true); v.setUint32(28, 44100, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    put(36, "data"); v.setUint32(40, n * 2, true);
+    return (blipUrl = URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+  }
+  function setSrc(url) { if (srcUrl !== url) { srcUrl = url; audio.src = url; } }
+  function unlock() {
+    if (unlocked) return;
+    unlocked = true;
+    setSrc(blip());
+    const p = audio.play();
+    if (p) p.catch(() => {});
+  }
+  function lessonFile(file) {
+    let f = files.get(file);
+    if (f) { files.delete(file); files.set(file, f); return f; }
+    f = { url: null, got: 0, total: BYTES[file] || 0 };
+    f.promise = (async () => {
+      // The zip, opened from disk: a page there cannot fetch its neighbours, but can play them.
+      if (location.protocol === "file:") return (f.url = file);
+      const ctl = typeof AbortController === "function" ? new AbortController() : null;
+      let idle = 0;
+      const stall = () => { clearTimeout(idle); idle = setTimeout(() => ctl && ctl.abort(), 25000); };
+      try {
+        stall();
+        const res = await fetch(file, ctl ? { signal: ctl.signal } : {});
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        if (!f.total) f.total = Number(res.headers.get("content-length")) || 0;
+        const chunks = [];
+        if (res.body && res.body.getReader) {
+          const reader = res.body.getReader();
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            stall();
+            chunks.push(value);
+            f.got += value.length;
+            if (want && want.file === file) showLoad(f);
+          }
+        } else chunks.push(await res.arrayBuffer());
+        return (f.url = URL.createObjectURL(new Blob(chunks, { type: "audio/mp4" })));
+      } catch (e) {
+        throw new Error(e && e.name === "AbortError" ? "the download stalled" : (e && e.message) || "no connection");
+      } finally { clearTimeout(idle); }
+    })();
+    f.promise.catch(() => { if (files.get(file) === f) files.delete(file); });
+    files.set(file, f);
+    // Keep the three most recent lessons in memory; let the others go (never the one playing).
+    for (const [k, old] of files) {
+      if (files.size <= 3) break;
+      if (k === file || !old.url || old.url === srcUrl) continue;
+      if (old.url.startsWith("blob:")) URL.revokeObjectURL(old.url);
+      files.delete(k);
+    }
+    return f;
+  }
+  function showLoad(f) {
+    const el = $("c-load");
+    el.hidden = false;
+    el.textContent = f && f.total && f.got ? `Loading the lesson's audio… ${Math.min(99, Math.round((f.got / f.total) * 100))}%` : "Loading the lesson's audio…";
+  }
+  function hideLoad() { $("c-load").hidden = true; }
+  function shown(playing) {
+    $("k-play").textContent = playing ? "❚❚" : "▶";
+    $("k-play").setAttribute("aria-label", playing ? "Pause" : "Play");
+  }
+  function fail(msg) {
+    want = null;
+    seekTo = null;
+    stopAt = null;
+    audio.muted = false;
+    cancelAnimationFrame(raf);
+    hideLoad();
+    shown(false);
+    toast(msg);
+  }
+  // Runs every frame while playing, and on every timeupdate/seeked: finish a muted start, stop at the end.
+  function check() {
+    if (seekTo !== null && audio.readyState >= 1 && !audio.seeking) {
+      if (audio.currentTime >= seekTo - 0.08) { seekTo = null; audio.muted = false; hideLoad(); }
+      else { try { audio.currentTime = seekTo; } catch (e) {} } // a jump the device ignored: ask again
+    }
+    if (stopAt !== null && seekTo === null && audio.currentTime >= stopAt) { stopAt = null; audio.pause(); }
+  }
+  function watch() {
+    cancelAnimationFrame(raf);
+    const tick = () => { check(); if (!audio.paused) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  }
+  audio.addEventListener("timeupdate", check);
+  audio.addEventListener("seeked", check);
+  audio.addEventListener("loadedmetadata", () => { if (seekTo !== null) { try { audio.currentTime = seekTo; } catch (e) {} } });
+  function select(id, scroll) {
+    if (!byId.has(id)) return;
+    if (current) $("i-" + current)?.classList.remove("is-current");
+    current = id;
+    state.last = id;
+    persistLocal();
+    const el = $("i-" + id);
+    if (el) {
+      el.hidden = false;
+      el.classList.add("is-current");
+      const lesson = el.closest("details");
+      if (lesson && !lesson.open) lesson.open = true;
+      if (scroll) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    const it = byId.get(id);
+    const s = speaker(it);
+    // The lesson id in brackets is for the developers' copy of the notes, not for the eye.
+    $("c-where").textContent = `${it.where.replace(/\s*\([^)]*\)$/, "")} · ${it.character ? it.character + " · " : ""}${s.label}`;
+    const line = $("c-line");
+    line.className = "c-line" + (it.t !== "say" ? " ru-line" : "");
+    line.innerHTML = it.t !== "say" ? `<span lang="ru">${esc(it.text)}</span>${it.gloss ? ` <small class="gl">— ${esc(it.gloss)}</small>` : ""}` : mark(it.text);
+    $("k-play").disabled = !it.audio;
+    // Download this lesson's audio now, so a ▶ rarely waits — and, near a lesson's end, the next one's.
+    if (it.audio) {
+      const ahead = byId.get(ORDER[ORDER.indexOf(id) + 6]);
+      if (ahead && ahead.audio && ahead.audio !== it.audio) lessonFile(ahead.audio);
+      lessonFile(it.audio); // last, so it counts as the most recently used
+    }
+    closeNote();
+  }
+  // Called only from a tap or a key press: that is when a phone lets sound start.
+  function play() {
+    const it = byId.get(current);
+    if (!it || !it.audio) return;
+    if (playingId === current && !audio.paused && srcUrl !== blipUrl) { seekTo = null; audio.muted = false; audio.pause(); return; }
+    want = { id: current, file: it.audio, at: it.at ?? 0, to: it.to ?? null };
+    const f = lessonFile(it.audio);
+    if (f.url) { unlocked = true; start(f.url); return; }
+    unlock();
+    showLoad(f);
+    f.promise.then(
+      (url) => { if (want && want.file === it.audio) start(url); },
+      (e) => { if (want && want.file === it.audio) fail(`The lesson's audio did not download (${e.message}). Check the connection, then tap ▶ again.`); },
+    );
+  }
+  function start(url) {
+    const w = want;
+    if (!w) return;
+    want = null;
+    playingId = w.id;
+    stopAt = w.to;
+    setSrc(url);
+    audio.defaultPlaybackRate = audio.playbackRate = slow ? 0.75 : 1;
+    if (audio.readyState >= 1) {
+      seekTo = null;
+      audio.muted = false;
+      try { audio.currentTime = w.at; } catch (e) {}
+    } else {
+      // The file's header is not in yet: start muted, jump on loadedmetadata, unmute once there.
+      showLoad(files.get(w.file));
+      seekTo = w.at;
+      audio.muted = true;
+    }
+    const p = audio.play();
+    if (p) p.then(watch, (e) => {
+      if (e && e.name === "AbortError") return; // another line took over
+      fail(e && e.name === "NotAllowedError" ? "Tap ▶ to hear the line." : `This device would not play the audio (${(e && e.name) || "error"}).`);
+    });
+  }
+  audio.addEventListener("play", () => { if (srcUrl !== blipUrl) { shown(true); watch(); } });
+  audio.addEventListener("playing", () => { if (seekTo === null && !want) hideLoad(); });
+  audio.addEventListener("waiting", () => { if (!audio.paused && srcUrl !== blipUrl) showLoad(); });
+  audio.addEventListener("pause", () => { cancelAnimationFrame(raf); shown(false); });
+  audio.addEventListener("ended", () => { stopAt = null; shown(false); });
+  audio.addEventListener("error", () => {
+    if (!srcUrl || srcUrl === blipUrl) return; // the blip only unlocks; if it fails, nothing is lost
+    for (const [k, f] of files) if (f.url === srcUrl) { if (srcUrl.startsWith("blob:")) URL.revokeObjectURL(srcUrl); files.delete(k); }
+    const code = audio.error ? audio.error.code : 0;
+    srcUrl = null;
+    fail(code === 3 || code === 4 ? `This device could not play the lesson's audio (error ${code}).` : "The audio could not be loaded. Check the connection, then tap ▶ again.");
+  });
+  function step(d, andPlay) {
+    const at = ORDER.indexOf(current);
+    for (let k = at + d; k >= 0 && k < ORDER.length; k += d) {
+      if (visible(ORDER[k])) { select(ORDER[k], true); if (andPlay) play(); return true; }
+    }
+    const allDone = ORDER.every((id) => state.items[id]?.s);
+    toast(d < 0 ? "This is the first line." : allDone ? "Every line is checked — thank you! Tap Send notes to send them to us." : "That was the last line here.");
+    return false;
+  }
+  function openNote() {
+    $("c-note").hidden = false;
+    $("c-text").value = state.items[current]?.n || "";
+    $("c-text").focus();
+  }
+  function closeNote() { $("c-note").hidden = true; }
+  $("k-play").onclick = play;
+  $("k-prev").onclick = () => step(-1, true);
+  $("k-next").onclick = () => step(1, true);
+  $("k-ok").onclick = () => { if (!current) return; setMark(current, "ok"); applyFilter(); step(1, true); };
+  $("k-bad").onclick = () => { if (!current) return; setMark(current, "bad"); applyFilter(); openNote(); };
+  $("k-note").onclick = () => (current ? openNote() : null);
+  $("c-close").onclick = closeNote;
+  $("c-save").onclick = () => { setMark(current, undefined, $("c-text").value); closeNote(); applyFilter(); step(1, true); };
+  $("k-slow").onclick = () => { slow = !slow; audio.defaultPlaybackRate = audio.playbackRate = slow ? 0.75 : 1; $("k-slow").setAttribute("aria-pressed", String(slow)); $("k-slow").textContent = slow ? "Normal speed" : "Slower"; };
+  $("lessons").addEventListener("click", (ev) => {
+    const row = ev.target.closest(".row");
+    if (!row) return;
+    select(row.dataset.id, false);
+    play();
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.target.closest("textarea, input, select")) return;
+    if (ev.key === " ") { ev.preventDefault(); play(); }
+    else if (ev.key === "j" || ev.key === "о" || ev.key === "ArrowDown") { ev.preventDefault(); step(1, true); }
+    else if (ev.key === "k" || ev.key === "л" || ev.key === "ArrowUp") { ev.preventDefault(); step(-1, true); }
+    else if (ev.key === "1") $("k-ok").click();
+    else if (ev.key === "2") $("k-bad").click();
+    else if (ev.key === "n" || ev.key === "т") { ev.preventDefault(); openNote(); }
+  });
+
+  // ---- the notes, to send back -------------------------------------------------------------------
+  function notesText() {
+    const done = ORDER.filter((id) => state.items[id]?.s).length;
+    const bad = ORDER.filter((id) => state.items[id]?.s === "bad");
+    const other = ORDER.filter((id) => state.items[id]?.n && state.items[id]?.s !== "bad");
+    const line = (id) => {
+      const it = byId.get(id), st = state.items[id];
+      return `- ${it.where} · ${it.character ? it.character + " / " : ""}${speaker(it).label}: ${it.t === "say" ? `"${it.text}"` : `«${it.text}»`}\n    ${st.n ? "Note: " + st.n.replace(/\n+/g, " / ") : "(no note)"}\n    [${id}]`;
+    };
+    return [
+      META.title,
+      `Checked ${done} of ${ORDER.length} · ${bad.length} problem(s) · ${other.length} other note(s) · ${new Date().toISOString().slice(0, 16).replace("T", " ")}`,
+      "", "PROBLEMS / ОШИБКИ", bad.length ? bad.map(line).join("\n") : "- none",
+      "", "OTHER NOTES / ДРУГИЕ ЗАМЕЧАНИЯ", other.length ? other.map(line).join("\n") : "- none",
+      "", "--- for the developers: please keep this block ---",
+      JSON.stringify({ pack: META.id, items: state.items, last: state.last }),
+    ].join("\n");
+  }
+  const notesFile = () => `Voice-review-notes-${META.id}.txt`;
+  const toastEl = $("toast");
+  function toast(msg) { toastEl.textContent = msg; toastEl.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => toastEl.classList.remove("on"), 2600); }
+  // Send notes, from the bar at the bottom or the end of the page. On a phone: the share sheet
+  // (WhatsApp, Mail, Messages …) with the notes as a FILE, so a message app's length limit cannot
+  // cut off the block the developers need — the teacher picks an app and a person, nothing to
+  // copy or paste. Elsewhere, or if sharing is missing or fails: the notes are copied.
+  const phoneShare = matchMedia("(pointer: coarse)").matches && typeof navigator.share === "function";
+  async function copyNotes(text) {
+    const out = $("notes-out");
+    out.value = text;
+    out.hidden = false;
+    try { await navigator.clipboard.writeText(text); toast("Notes copied — paste them into an email or a message to us."); }
+    catch (e) { out.scrollIntoView({ block: "center" }); out.focus(); out.select(); toast("Select the notes below and copy them."); }
+  }
+  function sendNotes() {
+    const text = notesText();
+    if (!phoneShare) return copyNotes(text);
+    // share() must start inside the tap: nothing is awaited before it.
+    const file = new File([text], notesFile(), { type: "text/plain" });
+    const data = navigator.canShare && navigator.canShare({ files: [file] }) ? { files: [file], title: META.title } : { title: META.title, text };
+    navigator.share(data).then(
+      () => toast("Thank you! Send again whenever you have more — it is always everything so far."),
+      (e) => { if (!e || e.name !== "AbortError") copyNotes(text); },
+    );
+  }
+  $("send-notes").onclick = sendNotes;
+  $("k-send").onclick = sendNotes;
+  if (phoneShare) {
+    $("send-text").innerHTML = "Tap <b>Send notes</b>, choose WhatsApp, Mail or Messages, and send it to us. Send as often as you like — each time it is everything so far.";
+    $("save").hidden = true; // the share sheet saves to Files itself
+  }
+  $("restore").onclick = () => {
+    const raw = $("notes-in").value;
+    const at = raw.lastIndexOf('{"pack"');
+    let n = -1;
+    try { if (at >= 0) n = merge(JSON.parse(raw.slice(at).split("\n")[0])); } catch (e) {}
+    if (n < 0) return toast("Those don't look like notes from this page.");
+    persist();
+    ORDER.forEach(paint);
+    tally();
+    applyFilter();
+    toast(`${n} mark${n === 1 ? "" : "s"} brought back.`);
+  };
+
+  // ---- go ------------------------------------------------------------------------------------------
+  $("title").textContent = META.heading;
+  $("subtitle").textContent = META.subtitle;
+  renderAbout();
+  render();
+  renderFilters();
+  ORDER.forEach(paint);
+  tally();
+  const firstVisit = !state.last;
+  select(state.last && byId.has(state.last) ? state.last : ORDER.find((id) => !state.items[id]?.s) || ORDER[0], false);
+  savedLabel();
+  if (firstVisit) $("how").open = true; // the first time, what to listen for comes first
+
+  // A plain browser download. An iPhone asks first and fetches the file only once she taps
+  // Download, so the link must outlive that question: it is released a minute later, not at once.
+  $("save").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([notesText()], { type: "text/plain;charset=utf-8" }));
+    a.download = notesFile();
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+  };
+})();
+</script>
+</body></html>
